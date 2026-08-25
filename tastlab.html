@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>Вкусная Кухня • Рецепты с душой и конструктор</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    html { scroll-behavior: smooth; }
+    section[id] { scroll-margin-top: 80px; }
+    .recipe-suggestion {
+      background: var(--color-card-bg);
+      border-left: 4px solid var(--color-olive);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .recipe-suggestion h4 { margin: 0 0 0.3rem; }
+    .suggestion-meta { font-size: 0.85rem; color: var(--color-gray); margin-bottom: 0.5rem; }
+    .suggestion-ingredients { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+    .suggestion-ingredients span {
+      background: var(--color-light-bg);
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+    }
+    .suggestion-ingredients span.matched { background: var(--color-olive); color: #fff; }
+    .view-recipe-btn {
+      background: var(--color-terracotta);
+      color: #fff;
+      border: none;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: 0.2s;
+    }
+    .view-recipe-btn:hover { opacity: 0.8; }
+    .loader {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid var(--color-gray);
+      border-top-color: var(--color-terracotta);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .generated-img-wrapper {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--color-light-bg);
+    }
+    .generated-img-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .generated-img-wrapper .loader {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .fallback-text {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      font-size: 0.7rem;
+      color: var(--color-gray);
+      text-align: center;
+      padding: 0.2rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ШАПКА -->
+  <header class="header">
+    <div class="container">
+      <div class="logo">🍽️ Вкусная Кухня</div>
+      <nav class="nav">
+        <a href="#hero">Главная</a>
+        <a href="#recipes">Рецепты</a>
+        <a href="#about">О нас</a>
+        <a href="#footer">Контакты</a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Переключить тему">🌙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ГЕРОЙ -->
+    <section class="hero" id="hero">
+      <div class="container">
+        <h1>Готовьте с душой</h1>
+        <p>Лучшие рецепты от шеф-поваров для вашего стола</p>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Например, борщ или паста..." />
+          <button class="btn-search" id="searchBtn">🔍 Найти рецепт</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- КОНСТРУКТОР РЕЦЕПТОВ (теперь ГЕНЕРАТОР) -->
+    <section class="container" id="constructor">
+      <h2>🧪 Генератор рецептов</h2>
+      <div class="constructor-wrapper">
+        <p style="margin-bottom: 1.5rem; color: var(--color-gray);">
+          Введите продукты через запятую, выберите тип блюда — и мы подберём для вас проверенный рецепт из нашей базы.
+        </p>
+
+        <div class="constructor-grid">
+          <div class="constructor-left">
+            <textarea id="constructorInput" placeholder="Например: курица, помидоры, рис, лук, чеснок, зелень"></textarea>
+
+            <div class="constructor-controls">
+              <select id="constructorMealType">
+                <option value="all">Любой тип</option>
+                <option value="Завтрак">🥞 Завтрак</option>
+                <option value="Обед">🍲 Обед</option>
+                <option value="Ужин">🍛 Ужин</option>
+                <option value="Закуска">🥨 Закуска</option>
+                <option value="Салат">🥗 Салат</option>
+                <option value="Суп">🍜 Суп</option>
+                <option value="Горячее">🍖 Горячее</option>
+                <option value="Десерт">🍰 Десерт</option>
+              </select>
+              <button class="btn-primary" id="constructorSearchBtn">✨ Подобрать рецепт</button>
+              <button class="btn-secondary" id="constructorClearBtn">✖ Очистить</button>
+            </div>
+
+            <div class="product-chips" id="constructorChips"></div>
+
+            <div style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--color-gray);">
+              💡 <em>Нажмите Enter в поле ввода, чтобы добавить продукты по одному, или введите всё через запятую.</em>
+            </div>
+          </div>
+
+          <div class="constructor-results" id="constructorResults">
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--color-gray); text-align: center; padding: 1rem;">
+              <span style="font-size: 3rem; margin-bottom: 0.5rem;">🧠</span>
+              <p style="font-weight: 500;">Здесь появится подобранный рецепт</p>
+              <p style="font-size: 0.9rem;">Добавьте продукты и нажмите «Подобрать рецепт»</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- КАТЕГОРИИ -->
+    <section class="container" id="categories">
+      <h2>Категории</h2>
+      <div class="categories-grid" id="categoryContainer">
+        <div class="category-card active-cat" data-category="all"><span>🥗</span> Все</div>
+        <div class="category-card" data-category="Салаты"><span>🥬</span> Салаты</div>
+        <div class="category-card" data-category="Супы"><span>🍲</span> Супы</div>
+        <div class="category-card" data-category="Горячее"><span>🍛</span> Горячее</div>
+        <div class="category-card" data-category="Десерты"><span>🍰</span> Десерты</div>
+      </div>
+    </section>
+
+    <!-- ПОПУЛЯРНЫЕ РЕЦЕПТЫ (локальные) -->
+    <section class="container" id="recipes">
+      <h2>Популярные рецепты</h2>
+      <div id="recipesContainer" class="recipes-grid"></div>
+    </section>
+
+    <!-- О НАС -->
+    <section class="container" id="about">
+      <h2>О нас</h2>
+      <div style="max-width: 700px; margin: 0 auto; text-align: center; padding: 1rem 0;">
+        <p style="font-size: 1.1rem; line-height: 1.6; color: var(--color-text);">
+          Мы — команда энтузиастов, объединённых любовью к кулинарии. 
+          Наша миссия — вдохновлять вас на кулинарные эксперименты, 
+          делиться проверенными рецептами и помогать готовить с удовольствием. 
+          Здесь вы найдёте как классические блюда, так и авторские идеи, 
+          а генератор рецептов использует базу реальных блюд и подбирает их по вашим продуктам.
+        </p>
+        <p style="margin-top: 1rem; font-style: italic; color: var(--color-olive);">
+          «Готовьте с душой — и любое блюдо станет шедевром!»
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalContent">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div id="modalInner"></div>
+    </div>
+  </div>
+
+  <!-- ПОДВАЛ -->
+  <footer class="footer" id="footer">
+    <div class="container">
+      <p>© 2026 Вкусная Кухня. Готовим с любовью.</p>
+      <div class="socials">
+        <a href="#">📷</a> <a href="#">📘</a> <a href="#">🐦</a>
+      </div>
+      <p>✉️ perlamutr_2003@mail.ru</p>
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      // ========== БАЗА РЕАЛЬНЫХ РЕЦЕПТОВ ДЛЯ ГЕНЕРАТОРА (23 штуки) ==========
+      const recipeDatabase = [
+        // СУПЫ
+        {
+          id: 101,
+          title: "Борщ украинский",
+          category: "Суп",
+          description: "Наваристый борщ на говядине со свеклой и капустой.",
+          time: "2 часа",
+          rating: 4.9,
+          difficulty: "средняя",
+          ingredients: [
+            "говядина на кости 500 г",
+            "свекла 300 г",
+            "капуста белокочанная 300 г",
+            "картофель 4 шт (400 г)",
+            "лук репчатый 1 шт (100 г)",
+            "морковь 1 шт (100 г)",
+            "томатная паста 2 ст.л.",
+            "уксус 9% 1 ч.л.",
+            "соль 1 ст.л.",
+            "перец чёрный горошком 5 шт",
+            "лавровый лист 2 шт",
+            "сметана для подачи",
+            "зелень для украшения"
+          ],
+          steps: [
+            "Говядину залейте 2,5 л холодной воды, доведите до кипения, снимите пену. Варите на медленном огне 1,5 часа.",
+            "Мясо выньте, отделите от кости, нарежьте кусочками, верните в бульон.",
+            "Свеклу натрите на крупной тёрке, лук и морковь мелко нарежьте. Обжарьте лук с морковью до золотистого цвета (5 мин).",
+            "Добавьте свеклу, томатную пасту и уксус, тушите 10 минут на среднем огне.",
+            "Картофель нарежьте кубиками, капусту нашинкуйте. В бульон заложите картофель, через 10 минут — капусту.",
+            "Через 15 минут добавьте зажарку, варите ещё 10 минут. Положите соль, перец, лавровый лист, выключите.",
+            "Дайте настояться 20 минут. Подавайте со сметаной и зеленью."
+          ],
+          imagePrompt: "Ukrainian borscht with beef, beets, cabbage, sour cream, in a bowl, rustic style, appetizing"
+        },
+        {
+          id: 102,
+          title: "Куриный суп с лапшой",
+          category: "Суп",
+          description: "Домашний суп с курицей и яичной лапшой.",
+          time: "45 мин",
+          rating: 4.7,
+          difficulty: "лёгкая",
+          ingredients: [
+            "куриное филе 400 г",
+            "картофель 3 шт (300 г)",
+            "морковь 1 шт (100 г)",
+            "лук 1 шт (100 г)",
+            "яичная лапша 100 г",
+            "соль 1 ст.л.",
+            "перец чёрный молотый",
+            "зелень (укроп, петрушка) для подачи"
+          ],
+          steps: [
+            "Куриное филе залейте 1,5 л воды, доведите до кипения, снимите пену. Варите 20 минут на среднем огне.",
+            "Мясо выньте, нарежьте кубиками, верните в бульон.",
+            "Картофель нарежьте кубиками, морковь и лук мелко нарежьте. Положите овощи в бульон, варите 15 минут.",
+            "Добавьте лапшу, варите 5 минут до готовности.",
+            "Посолите, поперчите, добавьте зелень. Подавайте горячим."
+          ],
+          imagePrompt: "Chicken noodle soup with carrots, potatoes, herbs, in a ceramic bowl, cozy home style"
+        },
+        {
+          id: 103,
+          title: "Уха из рыбы",
+          category: "Суп",
+          description: "Классическая уха из свежей речной рыбы.",
+          time: "1 час",
+          rating: 4.6,
+          difficulty: "средняя",
+          ingredients: [
+            "рыба (судак/окунь/щука) 1 кг",
+            "картофель 4 шт (400 г)",
+            "лук 2 шт (200 г)",
+            "морковь 1 шт (100 г)",
+            "пшено 0,5 стакана (опционально)",
+            "соль 1,5 ст.л.",
+            "перец чёрный горошком",
+            "лавровый лист 2 шт",
+            "зелень"
+          ],
+          steps: [
+            "Рыбу выпотрошите, почистите, нарежьте кусками. Залейте 2 л воды, доведите до кипения, снимите пену.",
+            "Варите на медленном огне 20 минут. Затем рыбу выньте, бульон процедите.",
+            "Картофель нарежьте кубиками, лук и морковь — полукольцами. Овощи заложите в бульон, варите 15 минут.",
+            "Если используете пшено, промойте и добавьте вместе с овощами.",
+            "Верните рыбу в суп, добавьте перец, лавровый лист, соль. Варите ещё 10 минут.",
+            "Подавайте с зеленью."
+          ],
+          imagePrompt: "Traditional Russian fish soup ukha, with potatoes, carrots, herbs, in a pot, rustic"
+        },
+        {
+          id: 104,
+          title: "Солянка мясная сборная",
+          category: "Суп",
+          description: "Острый, наваристый суп с несколькими видами мяса и соленьями.",
+          time: "1 час 20 мин",
+          rating: 4.8,
+          difficulty: "средняя",
+          ingredients: [
+            "говядина 400 г",
+            "колбаса вареная 200 г",
+            "окорок копчёный 200 г",
+            "лук 2 шт (200 г)",
+            "огурцы солёные 4 шт (300 г)",
+            "томатная паста 3 ст.л.",
+            "оливки/маслины 100 г",
+            "каперсы 50 г (опционально)",
+            "соль, перец, лавровый лист",
+            "лимон для подачи",
+            "сметана для подачи"
+          ],
+          steps: [
+            "Говядину залейте 2 л воды, варите 40 минут. Мясо выньте, нарежьте соломкой.",
+            "Лук нарежьте полукольцами, обжарьте до золотистого цвета (5 мин), добавьте томатную пасту и тушите 2 минуты.",
+            "Огурцы нарежьте соломкой, добавьте к луку, тушите 5 минут.",
+            "В бульон положите нарезанные колбасу, окорок, говядину, зажарку с огурцами.",
+            "Добавьте оливки, каперсы, соль, перец, лавровый лист. Варите 10 минут.",
+            "Подавайте с кружочком лимона и сметаной."
+          ],
+          imagePrompt: "Solyanka soup with meat, olives, lemon, sour cream, in a bowl, rich and appetizing"
+        },
+
+        // САЛАТЫ
+        {
+          id: 201,
+          title: "Салат Оливье",
+          category: "Салат",
+          description: "Классический праздничный салат с колбасой и солёными огурцами.",
+          time: "40 мин",
+          rating: 4.9,
+          difficulty: "лёгкая",
+          ingredients: [
+            "картофель 4 шт (400 г)",
+            "морковь 2 шт (200 г)",
+            "яйца куриные 4 шт",
+            "колбаса вареная (или ветчина) 300 г",
+            "огурцы солёные 4 шт (300 г)",
+            "горошек зелёный консервированный 1 банка (400 г)",
+            "майонез 150 г",
+            "соль по вкусу"
+          ],
+          steps: [
+            "Картофель и морковь отварите в мундире до готовности (около 30 минут). Остудите, очистите.",
+            "Яйца сварите вкрутую (10 минут), остудите, очистите.",
+            "Все ингредиенты нарежьте мелкими кубиками: картофель, морковь, яйца, колбасу, огурцы.",
+            "Смешайте в большой миске, добавьте зелёный горошек, майонез, соль по вкусу.",
+            "Перемешайте и уберите в холодильник на 30 минут для пропитки."
+          ],
+          imagePrompt: "Russian Olivier salad with diced vegetables, sausage, peas, mayonnaise, in a glass bowl"
+        },
+        {
+          id: 202,
+          title: "Греческий салат",
+          category: "Салат",
+          description: "Свежий салат с фетой, помидорами и оливками.",
+          time: "15 мин",
+          rating: 4.6,
+          difficulty: "лёгкая",
+          ingredients: [
+            "помидоры черри 300 г",
+            "огурец 2 шт (200 г)",
+            "перец болгарский 1 шт (150 г)",
+            "лук красный 1 шт (100 г)",
+            "сыр фета 200 г",
+            "маслины без косточек 100 г",
+            "оливковое масло 3 ст.л.",
+            "орегано сушёный 1 ч.л.",
+            "соль, перец по вкусу"
+          ],
+          steps: [
+            "Помидоры нарежьте половинками, огурец – полукружьями, перец – соломкой, лук – тонкими полукольцами.",
+            "Сыр фета нарежьте кубиками.",
+            "Смешайте все овощи в салатнике, добавьте маслины.",
+            "Заправьте оливковым маслом, посыпьте орегано, посолите и поперчите.",
+            "Подавайте сразу."
+          ],
+          imagePrompt: "Greek salad with feta cheese, tomatoes, cucumbers, olives, oregano, fresh and colorful"
+        },
+        {
+          id: 203,
+          title: "Цезарь с курицей",
+          category: "Салат",
+          description: "Классический салат Цезарь с куриным филе и соусом.",
+          time: "30 мин",
+          rating: 4.8,
+          difficulty: "средняя",
+          ingredients: [
+            "куриное филе 300 г",
+            "салат Романо 1 пучок",
+            "сухарики (гренки) 100 г",
+            "пармезан 50 г",
+            "яйцо куриное 1 шт (для соуса)",
+            "масло оливковое 100 мл",
+            "чеснок 1 зубчик",
+            "соль, перец, лимонный сок"
+          ],
+          steps: [
+            "Куриное филе натрите солью, перцем, обжарьте на сковороде с оливковым маслом до золотистой корочки (по 5 мин с каждой стороны). Остудите, нарежьте полосками.",
+            "Для соуса: желток яйца смешайте с давленым чесноком, оливковым маслом, лимонным соком, посолите, взбейте.",
+            "Листья салата порвите руками, положите в миску, добавьте сухарики, курицу, полейте соусом.",
+            "Сыр натрите на мелкой тёрке и посыпьте сверху."
+          ],
+          imagePrompt: "Caesar salad with grilled chicken, croutons, parmesan, on a plate, restaurant style"
+        },
+        {
+          id: 204,
+          title: "Салат Мимоза",
+          category: "Салат",
+          description: "Слоёный салат с консервированной рыбой и яйцами.",
+          time: "1 час (с учётом охлаждения)",
+          rating: 4.7,
+          difficulty: "средняя",
+          ingredients: [
+            "рыба консервированная (сайра/лосось) 1 банка (250 г)",
+            "картофель 3 шт (300 г)",
+            "морковь 2 шт (200 г)",
+            "яйца 4 шт",
+            "лук репчатый 1 шт (100 г)",
+            "майонез 150 г",
+            "зелень для украшения"
+          ],
+          steps: [
+            "Картофель, морковь и яйца отварите до готовности, остудите, очистите.",
+            "Рыбу разомните вилкой. Лук мелко нарежьте.",
+            "На плоское блюдо выкладывайте слоями: 1-й – рыба, 2-й – лук, 3-й – тёртый картофель, 4-й – тёртая морковь, 5-й – тёртые яйца (белки и желтки отдельно).",
+            "Каждый слой (кроме верхнего) смазывайте майонезом.",
+            "Верх украсьте желтком и зеленью. Уберите в холодильник на 30 минут."
+          ],
+          imagePrompt: "Mimosa salad layered with canned fish, potatoes, carrots, eggs, mayonnaise, festive"
+        },
+
+        // ГОРЯЧИЕ БЛЮДА
+        {
+          id: 301,
+          title: "Паста Карбонара",
+          category: "Горячее",
+          description: "Итальянская паста с беконом и сливочным соусом.",
+          time: "25 мин",
+          rating: 4.9,
+          difficulty: "средняя",
+          ingredients: [
+            "спагетти 400 г",
+            "бекон 200 г",
+            "яйца куриные 4 шт (только желтки)",
+            "пармезан 100 г",
+            "чеснок 2 зубчика",
+            "оливковое масло 2 ст.л.",
+            "соль, чёрный перец свежемолотый"
+          ],
+          steps: [
+            "Спагетти отварите в кипящей подсоленной воде до состояния al dente (следуйте инструкции на упаковке, обычно 8-10 мин).",
+            "Бекон нарежьте полосками, обжарьте на оливковом масле с чесноком до хрустящей корочки (5 мин). Чеснок удалите.",
+            "Желтки отделите от белков, взбейте с тёртым пармезаном, щепоткой соли и перца.",
+            "Сваренные спагетти переложите к бекону, добавьте пару ложек воды от пасты, перемешайте.",
+            "Снимите сковороду с огня, влейте яично-сырную смесь и быстро перемешайте — соус загустеет от тепла.",
+            "Подавайте сразу, посыпав дополнительным пармезаном и перцем."
+          ],
+          imagePrompt: "Spaghetti Carbonara with bacon, creamy egg sauce, parmesan, in a bowl, Italian"
+        },
+        {
+          id: 302,
+          title: "Рис с курицей и овощами",
+          category: "Горячее",
+          description: "Сытное блюдо из риса, курицы и овощей по-азиатски.",
+          time: "40 мин",
+          rating: 4.5,
+          difficulty: "лёгкая",
+          ingredients: [
+            "куриное филе 400 г",
+            "рис длиннозёрный 200 г",
+            "морковь 1 шт (100 г)",
+            "лук 1 шт (100 г)",
+            "чеснок 2 зубчика",
+            "соевый соус 3 ст.л.",
+            "растительное масло 2 ст.л.",
+            "перец болгарский 1 шт (опционально)",
+            "зелень для подачи"
+          ],
+          steps: [
+            "Рис промойте и отварите до готовности согласно инструкции (обычно 15 мин).",
+            "Куриное филе нарежьте кубиками, обжарьте на растительном масле до румяной корочки (7 мин).",
+            "Лук, морковь и перец нарежьте соломкой, чеснок пропустите через пресс. Обжарьте овощи отдельно 5 минут.",
+            "Смешайте курицу с овощами, добавьте соевый соус, тушите 2 минуты.",
+            "Подавайте на подушке из риса, посыпьте зеленью."
+          ],
+          imagePrompt: "Fried rice with chicken, carrots, bell peppers, soy sauce, Asian style"
+        },
+        {
+          id: 303,
+          title: "Жаркое с говядиной",
+          category: "Горячее",
+          description: "Традиционное жаркое из говядины с картофелем и грибами.",
+          time: "1 час 30 мин",
+          rating: 4.7,
+          difficulty: "средняя",
+          ingredients: [
+            "говядина 600 г",
+            "картофель 6 шт (600 г)",
+            "лук 2 шт (200 г)",
+            "морковь 2 шт (200 г)",
+            "грибы шампиньоны 300 г",
+            "растительное масло 3 ст.л.",
+            "томатная паста 2 ст.л.",
+            "соль, перец, лавровый лист"
+          ],
+          steps: [
+            "Говядину нарежьте кубиками, обжарьте на масле до румяной корочки (10 мин).",
+            "Лук и морковь нарежьте, добавьте к мясу, обжаривайте 5 минут.",
+            "Картофель нарежьте крупными кубиками, грибы – пластинами. Добавьте всё к мясу.",
+            "Залейте водой (чтобы покрыло), добавьте томатную пасту, соль, перец, лавровый лист.",
+            "Тушите под крышкой на медленном огне 1 час. Периодически помешивайте.",
+            "Подавайте горячим."
+          ],
+          imagePrompt: "Beef stew with potatoes, mushrooms, carrots, in a cast iron pot, hearty"
+        },
+        {
+          id: 304,
+          title: "Курица в сливочном соусе",
+          category: "Горячее",
+          description: "Нежное куриное филе в сливочном соусе с чесноком и сыром.",
+          time: "35 мин",
+          rating: 4.8,
+          difficulty: "лёгкая",
+          ingredients: [
+            "куриное филе 500 г",
+            "сливки 20% 200 мл",
+            "сыр твёрдый 100 г",
+            "чеснок 3 зубчика",
+            "масло сливочное 30 г",
+            "соль, перец, паприка"
+          ],
+          steps: [
+            "Филе нарежьте на порционные куски, отбейте, посолите, поперчите.",
+            "Обжарьте на сливочном масле до золотистой корочки (5 мин с каждой стороны), выложите на тарелку.",
+            "На сковороду влейте сливки, добавьте давленый чеснок, тёртый сыр, паприку. Прогрейте до растворения сыра.",
+            "Верните курицу в соус, тушите 10 минут на среднем огне.",
+            "Подавайте с гарниром (рис, картофель или овощи)."
+          ],
+          imagePrompt: "Chicken in creamy garlic sauce with cheese, on a plate, tender and appetizing"
+        },
+
+        // ЗАВТРАКИ
+        {
+          id: 401,
+          title: "Омлет с овощами",
+          category: "Завтрак",
+          description: "Пышный омлет с помидорами, перцем и зеленью.",
+          time: "15 мин",
+          rating: 4.5,
+          difficulty: "лёгкая",
+          ingredients: [
+            "яйца 4 шт",
+            "молоко 100 мл",
+            "помидоры 2 шт (150 г)",
+            "перец болгарский 1 шт (100 г)",
+            "лук 1 шт (50 г)",
+            "масло растительное 1 ст.л.",
+            "соль, перец, зелень"
+          ],
+          steps: [
+            "Яйца взбейте с молоком, солью и перцем.",
+            "Помидоры и перец нарежьте кубиками, лук мелко нарубите.",
+            "Обжарьте лук на сковороде до прозрачности (2 мин), добавьте помидоры и перец, жарьте 3-4 минуты.",
+            "Залейте овощи яичной смесью, накройте крышкой, готовьте на среднем огне 5-7 минут до застывания.",
+            "Подавайте с зеленью."
+          ],
+          imagePrompt: "Omelette with tomatoes, bell peppers, herbs, fluffy and colorful"
+        },
+        {
+          id: 402,
+          title: "Блины классические",
+          category: "Завтрак",
+          description: "Тонкие блинчики на молоке – идеальные для любого утра.",
+          time: "30 мин",
+          rating: 4.9,
+          difficulty: "лёгкая",
+          ingredients: [
+            "молоко 500 мл",
+            "яйца 2 шт",
+            "мука 200 г",
+            "сахар 2 ст.л.",
+            "соль 0,5 ч.л.",
+            "масло растительное 2 ст.л.",
+            "масло сливочное для смазывания"
+          ],
+          steps: [
+            "В миске смешайте яйца, сахар и соль, взбейте венчиком.",
+            "Добавьте половину молока, перемешайте. Всыпьте просеянную муку, размешайте до однородности.",
+            "Влейте оставшееся молоко и растительное масло, перемешайте. Дайте тесту постоять 10 минут.",
+            "Разогрейте сковороду, смажьте маслом. Наливайте тонкий слой теста, обжаривайте с обеих сторон до золотистого цвета (по 1-2 мин).",
+            "Готовые блины складывайте стопкой, смазывая сливочным маслом."
+          ],
+          imagePrompt: "Classic thin pancakes with butter, stack, golden, appetizing"
+        },
+        {
+          id: 403,
+          title: "Панкейки",
+          category: "Завтрак",
+          description: "Пышные американские панкейки с кленовым сиропом.",
+          time: "25 мин",
+          rating: 4.8,
+          difficulty: "лёгкая",
+          ingredients: [
+            "мука 200 г",
+            "молоко 200 мл",
+            "яйцо 1 шт",
+            "сахар 2 ст.л.",
+            "разрыхлитель 1 ч.л.",
+            "соль 0,5 ч.л.",
+            "растительное масло 2 ст.л.",
+            "кленовый сироп или мёд для подачи"
+          ],
+          steps: [
+            "В одной миске смешайте сухие ингредиенты: муку, сахар, разрыхлитель, соль.",
+            "В другой – взбейте яйцо с молоком и маслом.",
+            "Соедините сухую и влажную смеси, перемешайте до однородности (комочки допустимы).",
+            "Разогрейте сковороду, выкладывайте тесто ложкой, обжаривайте до пузырьков (2 мин), переворачивайте и жарьте ещё 1 минуту.",
+            "Подавайте стопкой с кленовым сиропом."
+          ],
+          imagePrompt: "American pancakes stack with syrup and butter, fluffy, breakfast"
+        },
+        {
+          id: 404,
+          title: "Овсяная каша с ягодами",
+          category: "Завтрак",
+          description: "Полезная овсянка с молоком и сезонными ягодами.",
+          time: "15 мин",
+          rating: 4.6,
+          difficulty: "лёгкая",
+          ingredients: [
+            "овсяные хлопья (не быстрого приготовления) 100 г",
+            "молоко 250 мл",
+            "вода 250 мл",
+            "соль 0,5 ч.л.",
+            "сахар 1 ст.л.",
+            "ягоды (малина, черника, клубника) 100 г",
+            "сливочное масло 20 г"
+          ],
+          steps: [
+            "В кастрюле смешайте воду и молоко, доведите до кипения.",
+            "Всыпьте овсяные хлопья, добавьте соль и сахар, варите на слабом огне 5-7 минут, помешивая.",
+            "Снимите с огня, добавьте сливочное масло, накройте крышкой на 2 минуты.",
+            "Разложите по тарелкам, украсьте свежими ягодами."
+          ],
+          imagePrompt: "Oatmeal porridge with milk and fresh berries, healthy breakfast bowl"
+        },
+
+        // ДЕСЕРТЫ
+        {
+          id: 501,
+          title: "Тирамису",
+          category: "Десерт",
+          description: "Нежный итальянский десерт с маскарпоне и кофе.",
+          time: "30 мин + охлаждение 4 часа",
+          rating: 5.0,
+          difficulty: "средняя",
+          ingredients: [
+            "маскарпоне 500 г",
+            "яйца 4 шт",
+            "сахар 100 г",
+            "савоярди (печенье) 300 г",
+            "кофе эспрессо 300 мл",
+            "какао-порошок 2 ст.л.",
+            "коньяк или ром 2 ст.л. (опционально)"
+          ],
+          steps: [
+            "Приготовьте крепкий кофе, остудите, добавьте коньяк (если используете).",
+            "Желтки отделите от белков. Желтки взбейте с сахаром до побеления (5 мин). Добавьте маскарпоне, перемешайте.",
+            "Белки взбейте в крепкую пену, аккуратно вмешайте в сырную массу.",
+            "Каждое печенье обмакните в кофе (не держите долго), выложите слой в форму.",
+            "Сверху распределите половину крема, повторите слой печенья, затем оставшийся крем.",
+            "Накройте и уберите в холодильник на 4 часа. Перед подачей посыпьте какао."
+          ],
+          imagePrompt: "Tiramisu dessert with mascarpone, cocoa powder, coffee-soaked ladyfingers, elegant"
+        },
+        {
+          id: 502,
+          title: "Шарлотка с яблоками",
+          category: "Десерт",
+          description: "Быстрый яблочный пирог, который всегда получается.",
+          time: "50 мин",
+          rating: 4.8,
+          difficulty: "лёгкая",
+          ingredients: [
+            "яблоки 5 шт (600 г)",
+            "яйца 3 шт",
+            "сахар 150 г",
+            "мука 150 г",
+            "разрыхлитель 1 ч.л.",
+            "корица 1 ч.л.",
+            "сахарная пудра для украшения"
+          ],
+          steps: [
+            "Разогрейте духовку до 180°C. Форму смажьте маслом и присыпьте мукой.",
+            "Яблоки очистите от кожуры, нарежьте дольками, выложите на дно формы.",
+            "Яйца взбейте с сахаром до пышности (5 минут).",
+            "Всыпьте просеянную муку, разрыхлитель и корицу, аккуратно перемешайте.",
+            "Залейте тестом яблоки, выпекайте 30-35 минут до золотистого цвета.",
+            "Остудите, посыпьте сахарной пудрой."
+          ],
+          imagePrompt: "Apple charlotte cake with cinnamon, powdered sugar, golden brown, rustic"
+        },
+        {
+          id: 503,
+          title: "Медовик",
+          category: "Десерт",
+          description: "Знаменитый медовый торт с нежным сметанным кремом.",
+          time: "2 часа + ночь для пропитки",
+          rating: 4.9,
+          difficulty: "сложная",
+          ingredients: [
+            "мёд 100 г",
+            "мука 400 г",
+            "сахар 200 г",
+            "яйца 2 шт",
+            "масло сливочное 100 г",
+            "сода 1 ч.л.",
+            "сметана 500 г (20%)",
+            "сахарная пудра 100 г"
+          ],
+          steps: [
+            "Для теста: в кастрюле смешайте мёд, сахар, масло, нагрейте до растворения. Добавьте соду, яйца, муку, замесите мягкое тесто.",
+            "Разделите тесто на 6-8 частей, каждую раскатайте в тонкий круг. Выпекайте коржи по отдельности при 180°C по 5-7 минут до румяности.",
+            "Для крема: сметану взбейте с сахарной пудрой до густоты.",
+            "Соберите торт, промазывая коржи кремом. Верх и бока также покройте кремом.",
+            "Уберите в холодильник минимум на 8 часов для пропитки."
+          ],
+          imagePrompt: "Honey cake (Medovik) with sour cream frosting, layered, delicious"
+        },
+        {
+          id: 504,
+          title: "Пирог с яблоками и корицей",
+          category: "Десерт",
+          description: "Ароматный пирог с яблочной начинкой и корицей.",
+          time: "1 час",
+          rating: 4.7,
+          difficulty: "средняя",
+          ingredients: [
+            "мука 200 г",
+            "масло сливочное 100 г",
+            "сахар 100 г",
+            "яйцо 1 шт",
+            "яблоки 3 шт (400 г)",
+            "корица 1 ч.л.",
+            "разрыхлитель 0,5 ч.л.",
+            "соль щепотка"
+          ],
+          steps: [
+            "Разогрейте духовку до 180°C. Форму застелите бумагой.",
+            "Масло комнатной температуры взбейте с сахаром, добавьте яйцо, перемешайте.",
+            "Всыпьте муку, разрыхлитель, соль, замесите песочное тесто. Уберите в холодильник на 20 минут.",
+            "Яблоки нарежьте тонкими дольками, посыпьте корицей.",
+            "Выложите тесто в форму, сверху уложите яблоки. Выпекайте 35-40 минут до золотистости."
+          ],
+          imagePrompt: "Apple cinnamon pie with golden crust, fresh from oven, aromatic"
+        }
+      ];
+
+      // ========== ЛОКАЛЬНАЯ БАЗА ДЛЯ РАЗДЕЛА "ПОПУЛЯРНЫЕ РЕЦЕПТЫ" (8 шт, с картинками из папки) ==========
+      const recipes = [
+        {
+          id: 1,
+          title: "Цезарь с креветками",
+          category: "Салаты",
+          description: "Классический салат с тигровыми креветками и соусом.",
+          time: "25 мин",
+          rating: 4.8,
+          image: "Images/цезарь.jpg",
+          ingredients: ["Креветки", "Салат Ромен", "Пармезан", "Гренки", "Соус Цезарь"],
+          steps: ["Обжарьте креветки с чесноком.", "Порвите салат, добавьте гренки.", "Полейте соусом, посыпьте пармезаном."]
+        },
+        {
+          id: 2,
+          title: "Борщ украинский",
+          category: "Супы",
+          description: "Наваристый борщ с говядиной и сметаной.",
+          time: "1 час 40 мин",
+          rating: 4.9,
+          image: "Images/борщ.jpg",
+          ingredients: ["Говядина", "Свекла", "Капуста", "Картофель", "Томатная паста", "Лук", "Морковь"],
+          steps: ["Сварите бульон.", "Обжарьте свеклу с томатом.", "Добавьте овощи, варите до готовности."]
+        },
+        {
+          id: 3,
+          title: "Паста Карбонара",
+          category: "Горячее",
+          description: "Итальянская паста с беконом и сливочным соусом.",
+          time: "20 мин",
+          rating: 4.7,
+          image: "Images/карбонара.jpg",
+          ingredients: ["Спагетти", "Бекон", "Яйца", "Пармезан", "Черный перец", "Чеснок"],
+          steps: ["Отварите пасту.", "Обжарьте бекон.", "Смешайте желтки с сыром, добавьте к пасте."]
+        },
+        {
+          id: 4,
+          title: "Тирамису",
+          category: "Десерты",
+          description: "Нежный итальянский десерт с маскарпоне.",
+          time: "30 мин + охлаждение",
+          rating: 4.9,
+          image: "Images/тирамису.jpg",
+          ingredients: ["Маскарпоне", "Савоярди", "Эспрессо", "Какао", "Яйца", "Сахар"],
+          steps: ["Заварите кофе.", "Взбейте маскарпоне с желтками.", "Соберите слоями, посыпьте какао."]
+        },
+        {
+          id: 5,
+          title: "Греческий салат",
+          category: "Салаты",
+          description: "Свежий салат с фетой и оливками.",
+          time: "15 мин",
+          rating: 4.6,
+          image: "Images/греческий салат.jpg",
+          ingredients: ["Помидоры", "Огурцы", "Фета", "Маслины", "Оливковое масло", "Лук красный"],
+          steps: ["Нарежьте овощи крупно.", "Добавьте фету и маслины.", "Заправьте маслом и орегано."]
+        },
+        {
+          id: 6,
+          title: "Куриный суп с лапшой",
+          category: "Супы",
+          description: "Домашний суп с курицей и яичной лапшой.",
+          time: "45 мин",
+          rating: 4.7,
+          image: "Images/суп с лапшой.jpg",
+          ingredients: ["Куриное филе", "Морковь", "Лук", "Лапша", "Зелень", "Картофель"],
+          steps: ["Сварите бульон из курицы.", "Добавьте овощи и лапшу.", "Варите 10 минут, подавайте с зеленью."]
+        },
+        {
+          id: 7,
+          title: "Омлет с овощами",
+          category: "Завтрак",
+          description: "Пышный омлет с сезонными овощами.",
+          time: "15 мин",
+          rating: 4.5,
+          image: "Images/омлет.jpg",
+          ingredients: ["Яйца", "Помидоры", "Лук", "Перец", "Зелень", "Молоко"],
+          steps: ["Взбейте яйца с молоком.", "Обжарьте овощи.", "Залейте яйцами, готовьте под крышкой."]
+        },
+        {
+          id: 8,
+          title: "Рис с курицей и овощами",
+          category: "Горячее",
+          description: "Сытное блюдо из риса, курицы и овощей.",
+          time: "40 мин",
+          rating: 4.4,
+          image: "Images/рис с курицей.jpg",
+          ingredients: ["Курица", "Рис", "Морковь", "Лук", "Чеснок", "Перец", "Соевый соус"],
+          steps: ["Обжарьте курицу с луком.", "Добавьте рис и овощи.", "Залейте водой, тушите до готовности."]
+        }
+      ];
+
+      // ========== СОСТОЯНИЕ ==========
+      let currentCategory = 'all';
+      let searchQuery = '';
+      let constructorProducts = [];
+      let favorites = JSON.parse(localStorage.getItem('cookingFavorites')) || [];
+
+      // DOM
+      const recipesContainer = document.getElementById('recipesContainer');
+      const searchInput = document.getElementById('searchInput');
+      const searchBtn = document.getElementById('searchBtn');
+      const categoryCards = document.querySelectorAll('.category-card');
+      const modalOverlay = document.getElementById('modalOverlay');
+      const modalInner = document.getElementById('modalInner');
+      const modalClose = document.getElementById('modalClose');
+      const themeToggle = document.getElementById('themeToggle');
+
+      // Конструктор DOM
+      const constructorInput = document.getElementById('constructorInput');
+      const constructorMealType = document.getElementById('constructorMealType');
+      const constructorSearchBtn = document.getElementById('constructorSearchBtn');
+      const constructorClearBtn = document.getElementById('constructorClearBtn');
+      const constructorChips = document.getElementById('constructorChips');
+      const constructorResults = document.getElementById('constructorResults');
+
+      // ========== ПОПУЛЯРНЫЕ РЕЦЕПТЫ (локальные) ==========
+      function getFilteredRecipes() {
+        return recipes.filter(recipe => {
+          const matchesCategory = currentCategory === 'all' || recipe.category === currentCategory;
+          const matchesSearch = recipe.title.toLowerCase().includes(searchQuery.toLowerCase());
+          return matchesCategory && matchesSearch;
+        });
+      }
+
+      function isFavorite(id) {
+        return favorites.includes(id);
+      }
+
+      function renderRecipes() {
+        const filtered = getFilteredRecipes();
+        if (filtered.length === 0) {
+          recipesContainer.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:2rem;">Рецептов не найдено 😔</p>`;
+          return;
+        }
+        recipesContainer.innerHTML = filtered.map(recipe => {
+          const liked = isFavorite(recipe.id);
+          return `
+            <div class="recipe-card" data-id="${recipe.id}">
+              <img src="${recipe.image}" alt="${recipe.title}" class="recipe-img" />
+              <div class="card-body">
+                <h3 class="card-title">${recipe.title}</h3>
+                <p class="card-desc">${recipe.description}</p>
+                <div class="meta">
+                  <span class="time">⏱️ ${recipe.time}</span>
+                  <span class="stars">${'★'.repeat(Math.floor(recipe.rating))}${recipe.rating % 1 ? '☆' : ''}</span>
+                  <button class="favorite-btn ${liked ? 'liked' : ''}" data-favid="${recipe.id}" aria-label="В избранное">❤️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('.favorite-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = parseInt(btn.getAttribute('data-favid'), 10);
+            toggleFavorite(id);
+          });
+        });
+
+        document.querySelectorAll('.recipe-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.favorite-btn')) return;
+            const id = parseInt(card.getAttribute('data-id'), 10);
+            openModalLocal(id);
+          });
+        });
+      }
+
+      function toggleFavorite(id) {
+        if (favorites.includes(id)) {
+          favorites = favorites.filter(fav => fav !== id);
+        } else {
+          favorites.push(id);
+        }
+        localStorage.setItem('cookingFavorites', JSON.stringify(favorites));
+        renderRecipes();
+      }
+
+      // ========== МОДАЛЬНОЕ ОКНО (для локальных рецептов) ==========
+      function openModalLocal(id) {
+        const recipe = recipes.find(r => r.id === id);
+        if (!recipe) return;
+        modalInner.innerHTML = `
+          <img src="${recipe.image}" alt="${recipe.title}" />
+          <h2>${recipe.title}</h2>
+          <p><strong>⏱️ ${recipe.time}</strong> • ★ ${recipe.rating}</p>
+          <div class="ingredients">
+            <h3>🛒 Ингредиенты</h3>
+            <ul>${recipe.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+          </div>
+          <div class="steps">
+            <h3>👨‍🍳 Приготовление</h3>
+            <ol>${recipe.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+          </div>
+        `;
+        modalOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+
+      // ========== МОДАЛЬНОЕ ОКНО (для сгенерированных рецептов) ==========
+      function openModalGenerated(recipe, imageUrl) {
+        modalInner.innerHTML = `
+          <img src="${imageUrl || recipe.image || 'https://via.placeholder.com/300x200/cccccc/ffffff?text=Фото+не+загружено'}" alt="${recipe.title}" style="width:100%; max-height:300px; object-fit:cover; border-radius:8px;" />
+          <h2>${recipe.title}</h2>
+          <p><strong>⏱️ ${recipe.time}</strong> • ★ ${recipe.rating} • ${recipe.category} • Сложность: ${recipe.difficulty || 'средняя'}</p>
+          <div class="ingredients">
+            <h3>🛒 Ингредиенты</h3>
+            <ul>${recipe.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+          </div>
+          <div class="steps">
+            <h3>👨‍🍳 Приготовление</h3>
+            <ol>${recipe.steps.map(s => `<li>${s}</li>`).join('')}</ol>
+          </div>
+          <p style="font-size:0.85rem; color:var(--color-gray); margin-top:1rem;">📸 Фото сгенерировано нейросетью</p>
+        `;
+        modalOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modalOverlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+          closeModal();
+        }
+      });
+
+      modalClose.addEventListener('click', closeModal);
+      modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+      });
+
+      // ========== ГЕНЕРАЦИЯ ФОТО ЧЕРЕЗ POLLINATIONS.AI ==========
+      function generateDishImage(recipe) {
+        // Формируем промт: название + первые 5 ингредиентов + стилевые фразы
+        const ingredientsShort = recipe.ingredients.slice(0, 5).join(', ');
+        const prompt = `${recipe.title}, ${ingredientsShort}, appetizing food photography, restaurant style, high resolution, natural light, shallow depth of field`;
+        const encoded = encodeURIComponent(prompt);
+        const seed = Math.floor(Math.random() * 100000);
+        return `https://image.pollinations.ai/prompt/${encoded}?width=1024&height=1024&seed=${seed}`;
+      }
+
+      // ========== ПОИСК РЕЦЕПТА ПО ИНГРЕДИЕНТАМ (генератор) ==========
+      function findMatchingRecipe(products, mealType) {
+        if (products.length === 0) return null;
+
+        // Приводим продукты к нижнему регистру, убираем лишнее
+        const normalizedProducts = products.map(p => p.toLowerCase().trim());
+
+        // Фильтруем по категории
+        let candidates = recipeDatabase;
+        if (mealType !== 'all') {
+          candidates = candidates.filter(r => r.category === mealType);
+        }
+
+        if (candidates.length === 0) return null;
+
+        // Для каждого рецепта считаем количество совпадений продуктов в ингредиентах
+        const scored = candidates.map(recipe => {
+          // Объединяем все ингредиенты в одну строку (в нижнем регистре)
+          const ingredientsStr = recipe.ingredients.join(' ').toLowerCase();
+          let matchCount = 0;
+          normalizedProducts.forEach(prod => {
+            if (ingredientsStr.includes(prod)) {
+              matchCount++;
+            }
+          });
+          return { ...recipe, matchCount };
+        });
+
+        // Отбираем те, у которых matchCount > 0
+        const matched = scored.filter(r => r.matchCount > 0);
+        if (matched.length === 0) return null;
+
+        // Сортируем по убыванию matchCount
+        matched.sort((a, b) => b.matchCount - a.matchCount);
+
+        // Если несколько с одинаковым счётом, выбираем случайный из них
+        const bestScore = matched[0].matchCount;
+        const bestCandidates = matched.filter(r => r.matchCount === bestScore);
+        return bestCandidates[Math.floor(Math.random() * bestCandidates.length)];
+      }
+
+      // ========== ОТОБРАЖЕНИЕ СГЕНЕРИРОВАННОГО РЕЦЕПТА ==========
+      function displayGeneratedRecipe(recipe) {
+        if (!recipe) {
+          constructorResults.innerHTML = `
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--color-gray); text-align: center; padding: 1rem;">
+              <span style="font-size: 3rem; margin-bottom: 0.5rem;">😕</span>
+              <p style="font-weight: 500;">Рецепт с такими ингредиентами не найден</p>
+              <p style="font-size: 0.9rem;">Попробуйте изменить запрос или добавить другие продукты</p>
+            </div>
+          `;
+          constructorResults.classList.remove('has-content');
+          return;
+        }
+
+        // Генерируем URL фото
+        const imageUrl = generateDishImage(recipe);
+
+        // Показываем лоадер на время загрузки
+        const loaderHtml = `
+          <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: center; padding: 1rem;">
+            <div class="loader"></div>
+            <span style="font-size: 0.9rem; color: var(--color-gray);">Генерируем фото блюда...</span>
+          </div>
+        `;
+
+        const html = `
+          <div style="margin-bottom: 1rem; font-weight: 600; color: var(--color-terracotta);">
+            ✨ Найден рецепт по вашим продуктам:
+          </div>
+          <div class="recipe-suggestion" style="border-left-color: var(--color-terracotta);">
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <div class="generated-img-wrapper" id="generatedImgWrapper">
+                <img id="generatedImg" src="" alt="${recipe.title}" style="display: none;" />
+                <div id="generatedImgLoader" style="display: flex; align-items: center; justify-content: center; width:100%; height:100%;">
+                  <div class="loader"></div>
+                </div>
+                <div id="generatedImgFallback" style="display: none; width:100%; height:100%; background: var(--color-light-bg); border-radius:8px; align-items:center; justify-content:center; text-align:center; padding:0.2rem; font-size:0.6rem; color:var(--color-gray);">
+                  🖼️ фото
+                </div>
+              </div>
+              <div style="flex:1;">
+                <h4 style="margin:0;">${recipe.title}</h4>
+                <div class="suggestion-meta">
+                  <span>${recipe.category}</span> • 
+                  <span>⏱️ ${recipe.time}</span> • 
+                  <span>★ ${recipe.rating}</span> • 
+                  <span>${recipe.difficulty || 'средняя'}</span>
+                </div>
+              </div>
+              <button class="view-recipe-btn" data-generated="true">Подробнее</button>
+            </div>
+            <div class="suggestion-ingredients">
+              ${recipe.ingredients.map(ing => `<span class="matched">${ing}</span>`).join('')}
+            </div>
+            <div style="margin-top: 0.5rem; font-style: italic; color: var(--color-gray);">
+              ${recipe.description}
+            </div>
+          </div>
+        `;
+
+        constructorResults.innerHTML = html;
+        constructorResults.classList.add('has-content');
+
+        // Настройка загрузки изображения
+        const img = document.getElementById('generatedImg');
+        const loader = document.getElementById('generatedImgLoader');
+        const fallback = document.getElementById('generatedImgFallback');
+
+        img.onload = function() {
+          loader.style.display = 'none';
+          img.style.display = 'block';
+          fallback.style.display = 'none';
+        };
+        img.onerror = function() {
+          loader.style.display = 'none';
+          img.style.display = 'none';
+          fallback.style.display = 'flex';
+        };
+
+        img.src = imageUrl;
+
+        // Обработчик кнопки "Подробнее"
+        const viewBtn = constructorResults.querySelector('.view-recipe-btn');
+        viewBtn.addEventListener('click', () => {
+          // Берём актуальный src изображения (если загрузилось)
+          const finalImage = img.src && !img.src.includes('undefined') && img.style.display !== 'none' ? img.src : null;
+          openModalGenerated(recipe, finalImage);
+        });
+      }
+
+      // ========== ОБРАБОТЧИКИ КОНСТРУКТОРА ==========
+
+      // Функция добавления продуктов из текста
+      function addProductsFromText(text) {
+        const items = text.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        if (items.length === 0) return false;
+        items.forEach(item => {
+          const normalized = item.toLowerCase().trim();
+          if (!constructorProducts.some(p => p.toLowerCase().trim() === normalized)) {
+            constructorProducts.push(item.trim());
+          }
+        });
+        updateChips();
+        constructorInput.value = '';
+        return true;
+      }
+
+      function updateChips() {
+        constructorChips.innerHTML = constructorProducts.map((p, idx) => `
+          <span class="chip">
+            ${p}
+            <button data-index="${idx}" aria-label="Удалить">✕</button>
+          </span>
+        `).join('');
+
+        document.querySelectorAll('.chip button').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const index = parseInt(btn.getAttribute('data-index'), 10);
+            constructorProducts.splice(index, 1);
+            updateChips();
+            if (constructorProducts.length === 0) {
+              showEmptyResults();
+            }
+          });
+        });
+      }
+
+      function showEmptyResults() {
+        constructorResults.innerHTML = `
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--color-gray); text-align: center; padding: 1rem;">
+            <span style="font-size: 3rem; margin-bottom: 0.5rem;">🧠</span>
+            <p style="font-weight: 500;">Здесь появится подобранный рецепт</p>
+            <p style="font-size: 0.9rem;">Добавьте продукты и нажмите «Подобрать рецепт»</p>
+          </div>
+        `;
+        constructorResults.classList.remove('has-content');
+      }
+
+      // Обработка ввода через Enter
+      constructorInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const text = constructorInput.value.trim();
+          if (text) {
+            addProductsFromText(text);
+          }
+        }
+      });
+
+      // Кнопка "Подобрать рецепт"
+      constructorSearchBtn.addEventListener('click', () => {
+        // Если в текстовом поле есть что-то, добавляем
+        const text = constructorInput.value.trim();
+        if (text) {
+          addProductsFromText(text);
+        }
+
+        if (constructorProducts.length === 0) {
+          constructorResults.innerHTML = `
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--color-gray); text-align: center; padding: 1rem;">
+              <span style="font-size: 3rem; margin-bottom: 0.5rem;">⚠️</span>
+              <p style="font-weight: 500;">Добавьте продукты!</p>
+              <p style="font-size: 0.9rem;">Введите ингредиенты в поле слева и нажмите Enter</p>
+            </div>
+          `;
+          constructorResults.classList.remove('has-content');
+          return;
+        }
+
+        const mealType = constructorMealType.value;
+        const foundRecipe = findMatchingRecipe(constructorProducts, mealType);
+        displayGeneratedRecipe(foundRecipe);
+      });
+
+      // Очистка
+      constructorClearBtn.addEventListener('click', () => {
+        constructorProducts = [];
+        constructorInput.value = '';
+        updateChips();
+        showEmptyResults();
+      });
+
+      // ========== ФИЛЬТРЫ КАТЕГОРИЙ (для локальных рецептов) ==========
+      categoryCards.forEach(card => {
+        card.addEventListener('click', () => {
+          categoryCards.forEach(c => c.classList.remove('active-cat'));
+          card.classList.add('active-cat');
+          currentCategory = card.getAttribute('data-category');
+          renderRecipes();
+        });
+      });
+
+      // ========== ПОИСК (локальный) ==========
+      function applySearch() {
+        searchQuery = searchInput.value.trim();
+        renderRecipes();
+      }
+      searchInput.addEventListener('input', applySearch);
+      searchBtn.addEventListener('click', applySearch);
+
+      // ========== ТЕМА ==========
+      function setTheme(isDark) {
+        if (isDark) {
+          document.body.classList.add('dark');
+          themeToggle.textContent = '☀️';
+        } else {
+          document.body.classList.remove('dark');
+          themeToggle.textContent = '🌙';
+        }
+        localStorage.setItem('cookingTheme', isDark ? 'dark' : 'light');
+      }
+
+      const savedTheme = localStorage.getItem('cookingTheme');
+      setTheme(savedTheme === 'dark');
+
+      themeToggle.addEventListener('click', () => {
+        const isDarkNow = document.body.classList.contains('dark');
+        setTheme(!isDarkNow);
+      });
+
+      // ========== ИНИЦИАЛИЗАЦИЯ ==========
+      renderRecipes();
+      showEmptyResults();
+
+    })();
+  </script>
+</body>
+</html>
